@@ -3,11 +3,13 @@ import json
 import random
 import numpy as np
 from collections import Counter, defaultdict
+from sklearn.preprocessing import StandardScaler
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.metrics import classification_report
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.utils import shuffle
 
 random.seed(42)
 np.random.seed(42)
@@ -137,7 +139,7 @@ def downsample_multi(X, y, seed=42):
 
 #step 3.1
 def build_tfidf_vectorizer():
-    # tf-idf bow for hebrew sentences
+    # tf-idf bow for hebrew senteso nces
     return TfidfVectorizer(
         lowercase=False,             # keep original text
         token_pattern=r"(?u)\b\w+\b" # simple word tokens
@@ -168,7 +170,11 @@ def extract_custom_features(sentence):
 
 def build_custom_features_from_sentences(X):
     # creates feature matrix from sentences only
-    return np.array([extract_custom_features(s) for s in X])
+    raw_features= np.array([extract_custom_features(s) for s in X])
+    scaler=StandardScaler()
+    #return scaled features
+    return scaler.fit_transform(raw_features)
+
 
 
 #step 4
@@ -232,8 +238,7 @@ def read_sentences_txt(path):
     with open(path, "r", encoding="utf-8") as f:
         for line in f:
             s = line.strip()
-            if s:  # skip empty lines
-                sentences.append(s)
+            sentences.append(s)
     return sentences
 
 
@@ -241,7 +246,7 @@ def read_sentences_txt(path):
 def write_results_txt(path, labels):
     with open(path, "w", encoding="utf-8") as f:
         for lab in labels:
-            f.write(lab + "\n")
+            f.write(f"{lab}\n")
 
 
 # trains a tf-idf + logistic regression model on the 3-class task
@@ -298,6 +303,11 @@ if __name__ == "__main__":
 
     print("multi before:", Counter(ym))
     print("multi after:", Counter(ym_bal))
+
+    #shuffle for cross validation
+    Xb_bal, yb_bal = shuffle(Xb_bal, yb_bal, random_state=42)
+    Xm_bal, ym_bal = shuffle(Xm_bal, ym_bal, random_state=42)
+
 
     vec_bin, Xb_tfidf = vectorize_tfidf(Xb_bal)  # binary features
     vec_mul, Xm_tfidf = vectorize_tfidf(Xm_bal)  # multi features
